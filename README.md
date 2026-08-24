@@ -2,7 +2,7 @@
 
 > Interactive 3D portfolio website showcasing my experience, projects, research, technical skills, education, and publications.
 
-🌐 **Live Portfolio:** [Coming soon]
+🌐 **Live Portfolio:** (https://faiqarashid99.github.io/faiqa-portfolio/)
 
 💻 **GitHub:** [FaiqaRashid99](https://github.com/FaiqaRashid99)
 
