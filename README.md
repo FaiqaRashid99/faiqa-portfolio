@@ -33,21 +33,23 @@ This portfolio provides an interactive overview of my academic background, profe
 
 ## ✨ Portfolio Features
 
-* Interactive 3D environment powered by **Three.js**
-* Animated AI-inspired avatar
-* Interactive career timeline
-* Project showcase
-* Skills constellation
-* Education and certifications
-* Research publications
-* Contact section
-* Responsive design for desktop and mobile
-* Interactive camera controls
-* Ambient Web Audio experience
+* A floating 3D island built with **Three.js**, explored by flying a drone
+* Eight stations: home, work, skills, coding agent, air quality, research, study and builds
+* Guided tour, plus a "Read as page" view for a quick read
+* Keyboard, mouse and touch controls (keys 1–8 jump between stations)
+* Works on desktop and mobile
 
 ---
 
 ## 🚀 Featured Projects
+
+### Multi-Agent Autonomous Coding Agent (in development)
+
+Specialised agents (Planner, Coder, Tester, Reviewer, Debugger) that write, test, review and debug code, orchestrated with LangGraph behind a FastAPI backend.
+
+🔗 **Repository:** https://github.com/FaiqaRashid99/autonomous-coding-agent
+
+---
 
 ### Pearls AQI Predictor
 
@@ -222,15 +224,11 @@ The research explores the use of Large Language Models to bridge natural-languag
 
 ## 🛠️ Technologies Used in This Portfolio
 
-* HTML5
-* CSS3
-* JavaScript
-* Three.js
-* WebGL
+* HTML5, CSS3 and JavaScript
+* Three.js and WebGL
 * HTML Canvas
-* Web Audio API
 
-The portfolio is implemented as a static website and does not require a backend server.
+The portfolio is a static website and does not require a backend server.
 
 ---
 
