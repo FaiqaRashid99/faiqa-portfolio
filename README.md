@@ -238,6 +238,7 @@ The portfolio is a static website and does not require a backend server.
 faiqa-portfolio/
 │
 ├── index.html
+├── prev_profile_site.html
 ├── README.md
 └── .gitignore
 ```

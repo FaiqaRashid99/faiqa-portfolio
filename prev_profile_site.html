@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Faiqa Rashid — AI &amp; Machine Learning Engineer</title>
+<meta name="description" content="Faiqa Rashid — AI & Machine Learning professional. MS in Artificial Intelligence, COMSATS University Islamabad.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --void:#080b12;
+  --deep:#0e1424;
+  --panel:#101a2e;
+  --cyan:#4EEAFF;
+  --purple:#B685FF;
+  --blue:#5B8CFF;
+  --gold:#FFD37A;
+  --text:#dce6f5;
+  --dim:#7d8bab;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{
+  width:100%; height:100%;
+  background:var(--void);
+  color:var(--text);
+  font-family:'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+#scene-canvas{position:fixed; inset:0; display:block; z-index:1;}
+
+/* ---------- LOADING ---------- */
+#loader{
+  position:fixed; inset:0; z-index:100;
+  background:var(--void);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:22px;
+  transition:opacity .9s ease, visibility .9s ease;
+}
+#loader.hidden{opacity:0; visibility:hidden; pointer-events:none;}
+.loader-ring{
+  width:120px; height:120px; border-radius:50%;
+  border:2px solid rgba(78,234,255,0.15);
+  border-top:2px solid var(--cyan);
+  border-right:2px solid var(--purple);
+  animation:spin 1.4s linear infinite;
+  position:relative;
+}
+.loader-ring::after{
+  content:'';
+  position:absolute; inset:18px; border-radius:50%;
+  border:1px solid rgba(182,133,255,0.25);
+  border-bottom:1px solid var(--gold);
+  animation:spin 2.2s linear infinite reverse;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loader-label{
+  font-family:'Consolas','Courier New',monospace;
+  letter-spacing:4px; font-size:12px; color:var(--cyan);
+  text-transform:uppercase; opacity:.85;
+}
+.loader-bar{width:220px; height:2px; background:rgba(255,255,255,0.08); position:relative; overflow:hidden;}
+.loader-bar-fill{position:absolute; left:0; top:0; height:100%; width:0%; background:linear-gradient(90deg,var(--cyan),var(--purple)); transition:width .25s linear;}
+.loader-pct{font-family:'Consolas','Courier New',monospace; font-size:11px; color:var(--dim); letter-spacing:2px;}
+
+/* ---------- HUD / OVERLAY UI ---------- */
+.hud{position:fixed; z-index:20; pointer-events:none;}
+#name-badge{
+  top:28px; left:28px;
+  pointer-events:none;
+}
+#name-badge .eyebrow{font-family:'Consolas','Courier New',monospace; font-size:11px; letter-spacing:4px; color:var(--cyan); opacity:.8; text-transform:uppercase;}
+#name-badge h1{font-size:26px; font-weight:600; letter-spacing:1px; margin-top:4px; color:#fff;}
+#name-badge .role{font-size:13px; color:var(--dim); margin-top:2px; letter-spacing:1px;}
+
+#corner-links{
+  top:26px; right:28px; display:flex; gap:14px; pointer-events:auto;
+}
+#corner-links a{
+  color:var(--dim); text-decoration:none; font-size:12.5px; letter-spacing:1.5px;
+  border:1px solid rgba(125,139,171,0.25); padding:8px 12px; border-radius:2px;
+  font-family:'Consolas','Courier New',monospace;
+  transition:all .25s ease; background:rgba(16,26,46,0.4); backdrop-filter:blur(6px);
+}
+#corner-links a:hover{color:var(--cyan); border-color:var(--cyan); box-shadow:0 0 14px rgba(78,234,255,0.25);}
+
+#speech-bubble{
+  bottom:130px; left:50%; transform:translateX(-50%);
+  background:rgba(14,20,36,0.75); border:1px solid rgba(78,234,255,0.35);
+  padding:14px 22px; border-radius:3px; max-width:420px; text-align:center;
+  font-size:16px; letter-spacing:.3px; backdrop-filter:blur(8px);
+  box-shadow:0 0 30px rgba(78,234,255,0.08);
+  opacity:0; transition:opacity 1s ease;
+}
+#speech-bubble.show{opacity:1;}
+#speech-bubble .cursor{display:inline-block; width:7px; height:14px; background:var(--cyan); margin-left:2px; vertical-align:-2px; animation:blink 1s steps(1) infinite;}
+@keyframes blink{50%{opacity:0;}}
+
+#nav-dock{
+  bottom:32px; left:50%; transform:translateX(-50%);
+  display:flex; gap:10px; pointer-events:auto;
+  background:rgba(14,20,36,0.55); border:1px solid rgba(125,139,171,0.2);
+  padding:10px 14px; border-radius:30px; backdrop-filter:blur(10px);
+}
+.dock-btn{
+  font-family:'Consolas','Courier New',monospace; font-size:12px; letter-spacing:1px;
+  color:var(--dim); background:transparent; border:1px solid transparent;
+  padding:8px 14px; border-radius:20px; cursor:pointer; transition:all .25s ease;
+  text-transform:uppercase; white-space:nowrap;
+}
+.dock-btn:hover{color:#fff;}
+.dock-btn.active{color:var(--void); background:var(--cyan); box-shadow:0 0 16px rgba(78,234,255,0.5);}
+
+#hint{
+  bottom:88px; left:50%; transform:translateX(-50%);
+  font-family:'Consolas','Courier New',monospace; font-size:11.5px; color:var(--dim);
+  letter-spacing:2px; text-transform:uppercase; opacity:.6;
+}
+
+#audio-toggle{
+  bottom:32px; right:28px; pointer-events:auto;
+  width:42px; height:42px; border-radius:50%;
+  border:1px solid rgba(125,139,171,0.3); background:rgba(14,20,36,0.55);
+  color:var(--dim); display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:17px; backdrop-filter:blur(8px);
+}
+#audio-toggle:hover{color:var(--cyan); border-color:var(--cyan);}
+
+/* ---------- SECTION OVERLAY PANELS ---------- */
+#panel-layer{
+  position:fixed; inset:0; z-index:50;
+  display:flex; align-items:center; justify-content:center;
+  pointer-events:none;
+}
+.section-panel{
+  pointer-events:none;
+  width:min(880px, 92vw); max-height:82vh; overflow-y:auto;
+  background:linear-gradient(180deg, rgba(14,20,36,0.92), rgba(9,13,24,0.96));
+  border:1px solid rgba(78,234,255,0.25);
+  box-shadow:0 0 60px rgba(78,234,255,0.08), inset 0 0 60px rgba(182,133,255,0.03);
+  border-radius:6px; padding:38px 42px;
+  opacity:0; transform:translateY(24px) scale(.98);
+  transition:opacity .5s ease, transform .5s ease;
+  position:absolute;
+}
+.section-panel.active{opacity:1; transform:translateY(0) scale(1); pointer-events:auto;}
+.section-panel::-webkit-scrollbar{width:6px;}
+.section-panel::-webkit-scrollbar-thumb{background:rgba(78,234,255,0.3); border-radius:3px;}
+
+.panel-eyebrow{font-family:'Consolas','Courier New',monospace; font-size:11.5px; letter-spacing:4px; color:var(--purple); text-transform:uppercase;}
+.panel-title{font-size:32px; font-weight:600; margin:8px 0 22px; color:#fff; letter-spacing:.5px;}
+.panel-close{
+  position:absolute; top:20px; right:24px; cursor:pointer;
+  width:34px; height:34px; border-radius:50%; border:1px solid rgba(125,139,171,0.3);
+  display:flex; align-items:center; justify-content:center; color:var(--dim);
+  font-size:18px; transition:all .2s ease; background:rgba(255,255,255,0.02);
+}
+.panel-close:hover{color:var(--cyan); border-color:var(--cyan); transform:rotate(90deg);}
+
+.card{
+  background:rgba(255,255,255,0.02); border:1px solid rgba(125,139,171,0.15);
+  border-left:2px solid var(--cyan); padding:16px 20px; border-radius:3px; margin-bottom:14px;
+  transition:border-color .25s ease, background .25s ease;
+}
+.card:hover{border-left-color:var(--purple); background:rgba(255,255,255,0.04);}
+.card h3{font-size:17px; color:#fff; font-weight:600;}
+.card .meta{font-family:'Consolas','Courier New',monospace; font-size:12px; color:var(--gold); letter-spacing:1px; margin:5px 0 10px;}
+.card ul{padding-left:18px; color:var(--dim); font-size:15px; line-height:1.7;}
+.card p{color:var(--dim); font-size:15px; line-height:1.7;}
+.card a.link{color:var(--cyan); text-decoration:none; font-size:13.5px; letter-spacing:.5px;}
+.card a.link:hover{text-decoration:underline;}
+.tag-row{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+.tag{font-family:'Consolas','Courier New',monospace; font-size:11.5px; letter-spacing:.5px; color:var(--cyan); border:1px solid rgba(78,234,255,0.3); padding:4px 9px; border-radius:20px; background:rgba(78,234,255,0.05);}
+
+.edu-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+@media(max-width:640px){.edu-grid{grid-template-columns:1fr;}}
+
+#skill-canvas-wrap{width:100%; height:340px; position:relative;}
+#skill-canvas{width:100%; height:100%;}
+.skill-legend{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;}
+.skill-legend span{font-family:'Consolas','Courier New',monospace; font-size:11.5px; color:var(--dim); border:1px solid rgba(125,139,171,0.2); padding:4px 9px; border-radius:3px;}
+
+.contact-grid{display:flex; flex-direction:column; gap:12px; margin-top:6px;}
+.contact-row{display:flex; align-items:center; gap:14px; padding:14px 18px; border:1px solid rgba(125,139,171,0.2); border-radius:4px; text-decoration:none; color:var(--text); transition:all .25s ease; background:rgba(255,255,255,0.015);}
+.contact-row:hover{border-color:var(--cyan); box-shadow:0 0 20px rgba(78,234,255,0.12); transform:translateX(4px);}
+.contact-row .ico{width:36px; height:36px; border-radius:50%; border:1px solid var(--cyan); display:flex; align-items:center; justify-content:center; color:var(--cyan); font-size:15px; flex-shrink:0;}
+.contact-row .lbl{font-size:15.5px;}
+.contact-row .sub{font-family:'Consolas','Courier New',monospace; font-size:11.5px; color:var(--dim); margin-top:2px;}
+
+.pub-card{border-left-color:var(--gold);}
+.pub-card h3{line-height:1.4;}
+
+::selection{background:var(--purple); color:#fff;}
+
+/* mobile fallback */
+@media(max-width:760px){
+  #name-badge h1{font-size:20px;}
+  #corner-links{display:none;}
+  #nav-dock{flex-wrap:wrap; justify-content:center; max-width:92vw; gap:6px;}
+  .dock-btn{padding:7px 10px; font-size:11px;}
+  .section-panel{padding:26px 20px 30px;}
+  .panel-title{font-size:24px;}
+  #hint{display:none;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="scene-canvas"></canvas>
+
+<div id="loader">
+  <div class="loader-ring"></div>
+  <div class="loader-label">Initializing Faiqa.sys</div>
+  <div class="loader-bar"><div class="loader-bar-fill" id="loader-fill"></div></div>
+  <div class="loader-pct" id="loader-pct">0%</div>
+</div>
+
+<div class="hud" id="name-badge">
+  <div class="eyebrow">// AI &amp; ML Engineer</div>
+  <h1>Faiqa Rashid</h1>
+  <div class="role">MS Artificial Intelligence · COMSATS University Islamabad</div>
+</div>
+
+<div class="hud" id="corner-links">
+  <a href="https://github.com/FaiqaRashid99" target="_blank" rel="noopener">GitHub</a>
+  <a href="https://www.linkedin.com/in/faiqa-rashid-a10b381a5" target="_blank" rel="noopener">LinkedIn</a>
+  <a href="mailto:faiqarashid99@gmail.com">Email</a>
+</div>
+
+<div class="hud" id="speech-bubble">Hi, I'm Faiqa — let's explore my work.<span class="cursor"></span></div>
+
+<div class="hud" id="hint">Drag to orbit · Click a node to enter</div>
+
+<div class="hud" id="nav-dock"></div>
+
+<div class="hud" id="audio-toggle" title="Toggle ambient sound">🔇</div>
+
+<div id="panel-layer"></div>
+
+<script>
+/* =========================================================
+   DATA — sourced directly from Faiqa Rashid's resume
+   ========================================================= */
+const SECTIONS = [
+  {
+    id:'experience', label:'Experience', color:0x4EEAFF, icon:'◆',
+    title:'Experience', eyebrow:'// Career Timeline',
+    render: () => `
+      <div class="card"><h3>Teaching Associate</h3>
+        <div class="meta">COMSATS University Islamabad · Sept 2025 – June 2026</div>
+        <ul><li>Conducted lab sessions for Operating Systems, Artificial Intelligence, Data Structures &amp; Algorithms, and E‑Commerce, mentoring students in practical problem‑solving and implementation.</li></ul>
+      </div>
+      <div class="card"><h3>IT Analyst</h3>
+        <div class="meta">PEMRA · July 2024 – August 2024</div>
+        <ul><li>Rotated through IT, Monitoring, and HR departments to gain comprehensive organizational insight.</li></ul>
+      </div>
+      <div class="card"><h3>Exploratory Data Analyst</h3>
+        <div class="meta">AICP · January 2024 – March 2024</div>
+        <ul>
+          <li>Conducted in‑depth data analysis using Python and machine learning to extract actionable insights.</li>
+          <li>Processed and cleaned large datasets for analytical modeling.</li>
+          <li>Implemented ML algorithms to identify patterns and drive data‑driven recommendations.</li>
+        </ul>
+      </div>
+      <div class="card"><h3>PHP Web Developer</h3>
+        <div class="meta">Solution Players · March 2023 – June 2023</div>
+        <ul><li>Developed responsive, dynamic web applications using PHP, HTML, CSS, JavaScript, MySQL, and CodeIgniter.</li></ul>
+      </div>
+      <div class="card"><h3>SQA Intern</h3>
+        <div class="meta">Pakistan Telecommunication Authority (PTA) · August 2022 – September 2022</div>
+        <ul><li>Performed web application testing and quality assurance.</li><li>Created and maintained documentation for data tracking.</li></ul>
+      </div>`
+  },
+  {
+    id:'projects', label:'Projects', color:0xB685FF, icon:'▣',
+    title:'Projects', eyebrow:'// Applied AI & Engineering',
+    render: () => `
+      <div class="card"><h3>Pearls AQI Predictor</h3>
+        <div class="meta">End‑to‑end MLOps pipeline</div>
+        <p>Forecasts Islamabad's 72‑hour Air Quality Index using automated feature engineering and multi‑model training (XGBoost, Random Forest, Keras) with SHAP explainability. Real‑time ingestion from OpenWeatherMap and Open‑Meteo feeds a Supabase feature store, with hourly ingestion and daily automated retraining/model selection by RMSE. Deployed via GitHub Actions CI/CD to a live Streamlit dashboard.</p>
+        <a class="link" href="https://pearls-aqi-predictor-gf5vcjmhgdibssgxha7erk.streamlit.app/" target="_blank" rel="noopener">→ Live Dashboard</a>
+        <div class="tag-row"><span class="tag">XGBoost</span><span class="tag">Random Forest</span><span class="tag">Keras</span><span class="tag">SHAP</span><span class="tag">Supabase</span><span class="tag">GitHub Actions</span><span class="tag">Streamlit</span></div>
+      </div>
+      <div class="card"><h3>MS Thesis — LLM‑based Neuro‑Symbolic Fuzzy Logic Controllers</h3>
+        <p>Leverages LLMs (DeepSeek, WizardCoder, StarCoder) to generate fuzzy logic controllers directly from natural language descriptions.</p>
+        <div class="tag-row"><span class="tag">DeepSeek</span><span class="tag">WizardCoder</span><span class="tag">StarCoder</span><span class="tag">Neuro‑Symbolic AI</span></div>
+      </div>
+      <div class="card"><h3>Sleep Disorder Classification</h3>
+        <p>Optimized classification of sleep disorders using machine learning combined with CTGAN‑based data augmentation.</p>
+        <div class="tag-row"><span class="tag">CTGAN</span><span class="tag">Classification</span></div>
+      </div>
+      <div class="card"><h3>Knowledge Graph Convolutional Networks</h3>
+        <p>Reimplementation of "Knowledge Graph Convolutional Networks for Recommender Systems."</p>
+      </div>
+      <div class="card"><h3>Sentiment Analysis of Movie Reviews</h3>
+        <p>Built using TensorFlow to classify sentiment across a large movie review corpus.</p>
+      </div>
+      <div class="card"><h3>Face Attendance System</h3>
+        <div class="meta">Final Year Project</div>
+        <p>Attendance automation using Python and image processing for real‑time face recognition.</p>
+      </div>
+      <div class="card"><h3>Web Systems</h3>
+        <p>Tourism website and Hajj &amp; Umrah ticket management platform (HTML, CSS, JavaScript, PHP, CodeIgniter, SQL); Tour Management System in PHP.</p>
+      </div>`
+  },
+  {
+    id:'skills', label:'Skills', color:0x5B8CFF, icon:'✦',
+    title:'Skills Constellation', eyebrow:'// Toolkit',
+    render: () => `<div id="skill-canvas-wrap"><canvas id="skill-canvas"></canvas></div>
+      <div class="skill-legend">
+        <span>Python</span><span>SQL</span><span>PHP</span><span>JavaScript</span>
+        <span>TensorFlow</span><span>Keras</span><span>Sentiment Analysis</span><span>Image Processing</span>
+        <span>DeepSeek</span><span>LLaMA</span><span>StarCoder</span><span>WizardCoder</span><span>Gemini</span><span>Ollama</span>
+        <span>Power BI</span><span>AWS</span><span>Excel</span>
+        <span>HTML/CSS</span><span>Bootstrap</span><span>CodeIgniter</span><span>MySQL</span><span>Scrum</span>
+      </div>`
+  },
+  {
+    id:'education', label:'Education', color:0xFFD37A, icon:'▲',
+    title:'Education & Certifications', eyebrow:'// Foundations',
+    render: () => `
+      <div class="edu-grid">
+        <div class="card"><h3>MS, Artificial Intelligence</h3><div class="meta">COMSATS University Islamabad · 2023 – 2025</div><p>CGPA: 3.92</p></div>
+        <div class="card"><h3>BS, Computer Science</h3><div class="meta">International Islamic University, Islamabad · 2018 – 2022</div><p>CGPA: 3.52</p></div>
+      </div>
+      <div class="tag-row" style="margin-top:20px;">
+        <span class="tag">Web Designing — Bahria University</span>
+        <span class="tag">Freelancing Certification</span>
+        <span class="tag">Scrum Certification</span>
+        <span class="tag">Data Analyst — Leverify</span>
+        <span class="tag">AWS Academy — Data Analytics</span>
+        <span class="tag">Microsoft Office Specialist — Word 2013</span>
+      </div>`
+  },
+  {
+  id:'publications', label:'Publications', color:0xFF9DE0, icon:'❖',
+  title:'Publications', eyebrow:'// Research',
+  render: () => `
+    <div class="card pub-card">
+      <h3>An LLM-based Neuro-Symbolic Approach for Designing Fuzzy Logic Controllers</h3>
+      <div class="meta">IEEE · Frontier FIT 2025</div>
+      <p>Published in Frontier FIT 2025, IEEE Xplore. Explores using large language models to bridge natural-language intent and formal fuzzy-logic controller design.</p>
+      <a class="link" href="https://ieeexplore.ieee.org/document/11333630" target="_blank" rel="noopener">
+        → View Published Paper on IEEE Xplore
+      </a>
+    </div>`
+  },
+  {
+    id:'contact', label:'Contact', color:0xFFFFFF, icon:'✉',
+    title:'Get in Touch', eyebrow:'// Signal',
+    render: () => `
+      <div class="contact-grid">
+        <a class="contact-row" href="mailto:faiqarashid99@gmail.com"><div class="ico">@</div><div><div class="lbl">Email</div><div class="sub">faiqarashid99@gmail.com</div></div></a>
+        <a class="contact-row" href="tel:0312xxxxxxx"><div class="ico">☎</div><div><div class="lbl">Phone</div><div class="sub">0312 xxxxxxx </div></div></a>
+        <a class="contact-row" href="https://www.linkedin.com/in/faiqa-rashid-a10b381a5" target="_blank" rel="noopener"><div class="ico">in</div><div><div class="lbl">LinkedIn</div><div class="sub">faiqa-rashid-a10b381a5</div></div></a>
+        <a class="contact-row" href="https://github.com/FaiqaRashid99" target="_blank" rel="noopener"><div class="ico">&lt;/&gt;</div><div><div class="lbl">GitHub</div><div class="sub">FaiqaRashid99</div></div></a>
+      </div>`
+  }
+];
+
+/* =========================================================
+   BUILD DOM: nav dock + panels
+   ========================================================= */
+const dock = document.getElementById('nav-dock');
+const panelLayer = document.getElementById('panel-layer');
+
+SECTIONS.forEach(sec=>{
+  const btn = document.createElement('button');
+  btn.className='dock-btn';
+  btn.textContent = sec.icon+' '+sec.label;
+  btn.dataset.id = sec.id;
+  btn.onclick = ()=>enterSection(sec.id);
+  dock.appendChild(btn);
+
+  const panel = document.createElement('div');
+  panel.className='section-panel';
+  panel.id='panel-'+sec.id;
+  panel.innerHTML = `<div class="panel-close" onclick="exitSection()">✕</div>
+    <div class="panel-eyebrow">${sec.eyebrow}</div>
+    <div class="panel-title">${sec.title}</div>
+    ${sec.render()}`;
+  panelLayer.appendChild(panel);
+});
+
+let currentSection = null;
+function enterSection(id){
+  document.querySelectorAll('.section-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.dock-btn').forEach(b=>b.classList.toggle('active', b.dataset.id===id));
+  document.getElementById('panel-'+id).classList.add('active');
+  currentSection = id;
+  flyCameraTo(id);
+  if(id==='skills') setTimeout(drawSkillConstellation, 60);
+  document.getElementById('speech-bubble').classList.remove('show');
+}
+function exitSection(){
+  document.querySelectorAll('.section-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.dock-btn').forEach(b=>b.classList.remove('active'));
+  currentSection = null;
+  flyCameraTo(null);
+}
+window.exitSection = exitSection;
+
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') exitSection(); });
+
+/* =========================================================
+   SKILL CONSTELLATION (2D canvas, inside overlay)
+   ========================================================= */
+function drawSkillConstellation(){
+  const wrap = document.getElementById('skill-canvas-wrap');
+  const canvas = document.getElementById('skill-canvas');
+  if(!wrap || !canvas) return;
+  const dpr = Math.min(window.devicePixelRatio||1, 2);
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  canvas.width = w*dpr; canvas.height = h*dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+
+  const clusters = [
+    {name:'Core', color:'#4EEAFF', items:['Python','SQL','PHP','JavaScript']},
+    {name:'ML / AI', color:'#B685FF', items:['TensorFlow','Keras','Sentiment Analysis','Image Processing']},
+    {name:'LLMs', color:'#FFD37A', items:['DeepSeek','LLaMA','StarCoder','WizardCoder','Gemini','Ollama']},
+    {name:'Data & Cloud', color:'#5B8CFF', items:['Power BI','AWS','Excel']},
+    {name:'Web', color:'#FF9DE0', items:['HTML/CSS','Bootstrap','CodeIgniter','MySQL','Scrum']}
+  ];
+  const cx=w/2, cy=h/2, R=Math.min(w,h)*0.36;
+  const nodes=[];
+  clusters.forEach((cl,ci)=>{
+    const baseAngle = (ci/clusters.length)*Math.PI*2 - Math.PI/2;
+    const hub = {x:cx+Math.cos(baseAngle)*R, y:cy+Math.sin(baseAngle)*R, r:7, color:cl.color, label:cl.name, hub:true};
+    nodes.push(hub);
+    cl.items.forEach((it,ii)=>{
+      const spread = (ii-(cl.items.length-1)/2)*0.34;
+      const a = baseAngle+spread;
+      const rr = R*0.62 + (ii%2)*14;
+      nodes.push({x:hub.x+Math.cos(a)*rr*0.55, y:hub.y+Math.sin(a)*rr*0.55, r:4, color:cl.color, label:it, parent:hub});
+    });
+  });
+
+  let t=0;
+  function frame(){
+    t+=0.01;
+    ctx.clearRect(0,0,w,h);
+    // center node
+    ctx.beginPath(); ctx.arc(cx,cy,9,0,Math.PI*2);
+    ctx.fillStyle='#fff'; ctx.shadowColor='#4EEAFF'; ctx.shadowBlur=18; ctx.fill(); ctx.shadowBlur=0;
+    // lines hub-center
+    nodes.filter(n=>n.hub).forEach(hub=>{
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(hub.x,hub.y);
+      ctx.strokeStyle=hub.color+'55'; ctx.lineWidth=1; ctx.stroke();
+    });
+    // lines child-hub
+    nodes.filter(n=>n.parent).forEach(n=>{
+      ctx.beginPath(); ctx.moveTo(n.parent.x,n.parent.y); ctx.lineTo(n.x,n.y);
+      ctx.strokeStyle=n.color+'33'; ctx.lineWidth=1; ctx.stroke();
+    });
+    // nodes
+    nodes.forEach(n=>{
+      const pulse = n.hub ? Math.sin(t*2)*1.5 : 0;
+      ctx.beginPath(); ctx.arc(n.x,n.y,n.r+pulse,0,Math.PI*2);
+      ctx.fillStyle=n.color; ctx.shadowColor=n.color; ctx.shadowBlur=n.hub?14:6; ctx.fill(); ctx.shadowBlur=0;
+      ctx.font= n.hub ? '600 11px Consolas, monospace' : '10px Consolas, monospace';
+      ctx.fillStyle= n.hub ? '#fff' : '#9fb0d0';
+      ctx.textAlign='center';
+      ctx.fillText(n.label, n.x, n.y - (n.r+pulse) - 6);
+    });
+    if(document.getElementById('panel-skills').classList.contains('active')){
+      requestAnimationFrame(frame);
+    }
+  }
+  frame();
+}
+window.addEventListener('resize', ()=>{ if(currentSection==='skills') drawSkillConstellation(); });
+
+/* =========================================================
+   THREE.JS SCENE
+   ========================================================= */
+const canvas = document.getElementById('scene-canvas');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x080b12, 0.018);
+
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth/window.innerHeight, 0.1, 1000);
+let camSpherical = {radius:26, theta:0.0, phi:1.35};
+let camTarget = new THREE.Vector3(0,1.0,0);
+function updateCameraFromSpherical(){
+  camera.position.x = camTarget.x + camSpherical.radius*Math.sin(camSpherical.phi)*Math.sin(camSpherical.theta);
+  camera.position.z = camTarget.z + camSpherical.radius*Math.sin(camSpherical.phi)*Math.cos(camSpherical.theta);
+  camera.position.y = camTarget.y + camSpherical.radius*Math.cos(camSpherical.phi);
+  camera.lookAt(camTarget);
+}
+updateCameraFromSpherical();
+
+// lighting
+scene.add(new THREE.AmbientLight(0x2a3252, 1.1));
+const coreLight = new THREE.PointLight(0x4EEAFF, 6, 40);
+coreLight.position.set(0,2,0);
+scene.add(coreLight);
+const purpleLight = new THREE.PointLight(0xB685FF, 3, 30);
+purpleLight.position.set(6,2,-6);
+scene.add(purpleLight);
+
+// ---------- starfield / particles ----------
+const isMobile = window.innerWidth < 760;
+const starCount = isMobile ? 900 : 2600;
+const starGeo = new THREE.BufferGeometry();
+const starPos = new Float32Array(starCount*3);
+for(let i=0;i<starCount;i++){
+  const r = 40+Math.random()*160;
+  const theta = Math.random()*Math.PI*2;
+  const phi = Math.acos((Math.random()*2)-1);
+  starPos[i*3] = r*Math.sin(phi)*Math.cos(theta);
+  starPos[i*3+1] = r*Math.cos(phi)*0.6;
+  starPos[i*3+2] = r*Math.sin(phi)*Math.sin(theta);
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos,3));
+const starMat = new THREE.PointsMaterial({color:0x8fb8ff, size:0.55, transparent:true, opacity:0.55});
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+// floor grid (holographic floor)
+const grid = new THREE.GridHelper(60, 60, 0x2a5a7a, 0x142033);
+grid.position.y=-1.35;
+grid.material.transparent=true; grid.material.opacity=0.35;
+scene.add(grid);
+const floorGlow = new THREE.Mesh(
+  new THREE.CircleGeometry(14,64),
+  new THREE.MeshBasicMaterial({color:0x0d1830, transparent:true, opacity:0.55})
+);
+floorGlow.rotation.x=-Math.PI/2; floorGlow.position.y=-1.34;
+scene.add(floorGlow);
+
+// ---------- avatar "AI core" — jointed rig (hierarchical pivots = poseable skeleton) ----------
+// This is a real hierarchy of joints (hip -> spine -> shoulder -> elbow, hip -> knee) that can be
+// posed and animated exactly like a skinned rig, just built from primitives instead of a sculpted
+// mesh. Swap in AVATAR_GLB_URL below to replace this with a real Ready Player Me / Mixamo model.
+const avatarGroup = new THREE.Group();
+scene.add(avatarGroup);
+
+const jointMat = (hex, opacity=0.6) => new THREE.MeshPhongMaterial({color:0x0e1830, emissive:hex, shininess:70, transparent:true, opacity});
+const wireOverlay = (geo, hex, opacity=0.35) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:hex, wireframe:true, transparent:true, opacity}));
+function limbSegment(len, rad, hex){
+  const g = new THREE.Group();
+  const geo = new THREE.CylinderGeometry(rad, rad, len, 8, 1);
+  const mesh = new THREE.Mesh(geo, jointMat(hex, 0.55));
+  mesh.position.y = -len/2;
+  g.add(mesh);
+  g.add(wireOverlay(geo, hex, 0.3)).position.copy ? null : null;
+  const wire = wireOverlay(geo, hex, 0.3); wire.position.y = mesh.position.y;
+  g.add(wire);
+  return g;
+}
+
+const rig = {};
+const hips = new THREE.Group(); hips.position.y = 0.05; avatarGroup.add(hips); rig.hips = hips;
+
+// spine -> chest -> neck -> head
+const spine = new THREE.Group(); spine.position.y = 0.05; hips.add(spine); rig.spine = spine;
+const torsoGeo = new THREE.CylinderGeometry(0.30, 0.34, 0.75, 12, 1);
+const torso = new THREE.Mesh(torsoGeo, jointMat(0x2a4a7a, 0.55));
+torso.position.y = 0.5; spine.add(torso);
+spine.add((()=>{const w=wireOverlay(torsoGeo,0x4EEAFF,0.3); w.position.y=0.5; return w;})());
+
+const chest = new THREE.Group(); chest.position.y = 0.95; spine.add(chest); rig.chest = chest;
+const neck = new THREE.Group(); neck.position.y = 0.35; chest.add(neck); rig.neck = neck;
+const head = new THREE.Group(); head.position.y = 0.22; neck.add(head); rig.head = head;
+const headGeo = new THREE.IcosahedronGeometry(0.26, 1);
+const headMesh = new THREE.Mesh(headGeo, jointMat(0x2a4a7a, 0.85));
+head.add(headMesh);
+head.add((()=>{const w=wireOverlay(headGeo,0xB685FF,0.5); w.scale.setScalar(1.08); return w;})());
+
+// core sphere (chest AI core, the avatar's visual "face"/identity beacon)
+const coreGeo = new THREE.IcosahedronGeometry(0.22, 2);
+const coreSphere = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({color:0x4EEAFF, transparent:true, opacity:0.9}));
+coreSphere.position.y = 0.05;
+chest.add(coreSphere);
+const coreGlow = new THREE.PointLight(0x4EEAFF, 3, 6);
+coreGlow.position.copy(coreSphere.position);
+chest.add(coreGlow);
+
+// arms: shoulder -> upperArm -> elbow -> forearm
+function buildArm(side){
+  const sx = side==='L' ? 0.4 : -0.4;
+  const shoulder = new THREE.Group(); shoulder.position.set(sx, 0.28, 0); chest.add(shoulder);
+  shoulder.rotation.z = side==='L' ? 0.12 : -0.12;
+  const upperArm = limbSegment(0.55, 0.11, 0x2a4a7a); shoulder.add(upperArm);
+  const elbow = new THREE.Group(); elbow.position.y = -0.55; upperArm.add(elbow);
+  const forearm = limbSegment(0.5, 0.095, 0x1a3350); elbow.add(forearm);
+  rig['shoulder'+side]=shoulder; rig['elbow'+side]=elbow;
+  return {shoulder, elbow};
+}
+buildArm('L'); buildArm('R');
+
+// legs: hip -> upperLeg -> knee -> lowerLeg
+function buildLeg(side){
+  const sx = side==='L' ? 0.16 : -0.16;
+  const hip = new THREE.Group(); hip.position.set(sx, -0.05, 0); hips.add(hip);
+  const upperLeg = limbSegment(0.6, 0.135, 0x162a4a); hip.add(upperLeg);
+  const knee = new THREE.Group(); knee.position.y = -0.6; upperLeg.add(knee);
+  const lowerLeg = limbSegment(0.55, 0.11, 0x0f1e38); knee.add(lowerLeg);
+  rig['hip'+side]=hip; rig['knee'+side]=knee;
+  return {hip, knee};
+}
+buildLeg('L'); buildLeg('R');
+
+// ---- optional real-model upgrade path (disabled by default) ----
+// Set AVATAR_GLB_URL to a data: URI or hosted .glb (Ready Player Me export, or a Mixamo .fbx
+// converted to .glb) and the loader below will replace this stylized rig with the real model,
+// driving any embedded animation clips through an AnimationMixer.
+const AVATAR_GLB_URL = null; // <- paste a data:model/gltf-binary;base64,.... URI here to activate
+let avatarMixer = null;
+if(AVATAR_GLB_URL && THREE.GLTFLoader){
+  const loader = new THREE.GLTFLoader();
+  loader.load(AVATAR_GLB_URL, (gltf)=>{
+    avatarGroup.clear();
+    gltf.scene.scale.setScalar(2.0);
+    avatarGroup.add(gltf.scene);
+    if(gltf.animations && gltf.animations.length){
+      avatarMixer = new THREE.AnimationMixer(gltf.scene);
+      avatarMixer.clipAction(gltf.animations[0]).play();
+    }
+  });
+}
+
+/* ---------- rig animation: idle breathing + arm sway + click-to-wave ---------- */
+let waveState = {active:false, t:0, dur:1.8};
+function triggerWave(){
+  if(waveState.active) return;
+  waveState.active = true;
+  waveState.t = 0;
+}
+function animateRig(t, dt){
+  // idle breathing
+  rig.chest.scale.y = 1 + Math.sin(t*1.6)*0.02;
+  rig.chest.position.y = 0.95 + Math.sin(t*1.6)*0.01;
+  rig.head.rotation.y = Math.sin(t*0.5)*0.12;
+  rig.head.rotation.x = Math.sin(t*0.7)*0.04;
+
+  // gentle idle arm sway (both arms) unless waving
+  const idleSwayL = Math.sin(t*1.1)*0.05;
+  const idleSwayR = Math.sin(t*1.1+Math.PI)*0.05;
+  rig.shoulderL.rotation.x = idleSwayL;
+  rig.elbowL.rotation.x = 0.15 + Math.sin(t*1.1)*0.05;
+
+  if(waveState.active){
+    waveState.t += dt;
+    const k = Math.min(waveState.t/waveState.dur, 1);
+    const raise = Math.sin(Math.min(k*3,1)*Math.PI/2); // ease up
+    const wag = Math.sin(waveState.t*10) * Math.sin(Math.min(k*3,1)*Math.PI) * 0.4;
+    rig.shoulderR.rotation.x = -2.0*raise;
+    rig.shoulderR.rotation.z = -0.12 + wag*0.3;
+    rig.elbowR.rotation.x = -0.3*raise;
+    if(k>=1) waveState.active = false;
+  } else {
+    rig.shoulderR.rotation.x = idleSwayR;
+    rig.shoulderR.rotation.z = -0.12;
+    rig.elbowR.rotation.x = 0.15 + Math.sin(t*1.1+Math.PI)*0.05;
+  }
+
+  // subtle idle leg weight-shift
+  rig.hipL.rotation.x = Math.sin(t*0.4)*0.02;
+  rig.hipR.rotation.x = Math.sin(t*0.4+Math.PI)*0.02;
+}
+
+
+const ringGroup = new THREE.Group();
+[1.15,1.55,2.0].forEach((r,i)=>{
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(r, 0.008, 8, 80),
+    new THREE.MeshBasicMaterial({color: i===1?0xB685FF:0x4EEAFF, transparent:true, opacity:0.4})
+  );
+  ring.rotation.x = Math.PI/2 + i*0.35;
+  ring.rotation.y = i*0.6;
+  ring.userData.speed = 0.15+i*0.08;
+  ring.userData.axis = i%2===0?'y':'x';
+  ringGroup.add(ring);
+});
+ringGroup.position.y=0.9;
+avatarGroup.add(ringGroup);
+
+// particle swarm around avatar
+const swarmCount = isMobile?150:420;
+const swarmGeo = new THREE.BufferGeometry();
+const swarmPos = new Float32Array(swarmCount*3);
+const swarmData=[];
+for(let i=0;i<swarmCount;i++){
+  const rad = 1.6+Math.random()*1.6;
+  const theta = Math.random()*Math.PI*2;
+  const y = (Math.random()-0.5)*4.2;
+  swarmData.push({rad,theta,y,speed:0.15+Math.random()*0.3});
+  swarmPos[i*3]=rad*Math.cos(theta); swarmPos[i*3+1]=y+0.9; swarmPos[i*3+2]=rad*Math.sin(theta);
+}
+swarmGeo.setAttribute('position', new THREE.BufferAttribute(swarmPos,3));
+const swarmMat = new THREE.PointsMaterial({color:0x9fd8ff, size:0.06, transparent:true, opacity:0.75});
+const swarm = new THREE.Points(swarmGeo, swarmMat);
+avatarGroup.add(swarm);
+
+// ---------- floating section panels (holo portals) ----------
+const panelMeshes = [];
+const RADIUS = 7.2;
+SECTIONS.forEach((sec, i)=>{
+  const angle = (i/SECTIONS.length)*Math.PI*2;
+  const group = new THREE.Group();
+  group.position.set(Math.cos(angle)*RADIUS, 1.6, Math.sin(angle)*RADIUS);
+  group.lookAt(0,1.6,0);
+
+  // canvas texture with icon + label
+  const cw=512, ch=340;
+  const c = document.createElement('canvas'); c.width=cw; c.height=ch;
+  const cx2 = c.getContext('2d');
+  const hexColor = '#'+sec.color.toString(16).padStart(6,'0');
+  cx2.clearRect(0,0,cw,ch);
+  cx2.strokeStyle = hexColor; cx2.lineWidth=3;
+  cx2.strokeRect(8,8,cw-16,ch-16);
+  cx2.fillStyle='rgba(10,16,30,0.55)'; cx2.fillRect(8,8,cw-16,ch-16);
+  cx2.fillStyle=hexColor; cx2.font='96px Arial'; cx2.textAlign='center';
+  cx2.shadowColor=hexColor; cx2.shadowBlur=30;
+  cx2.fillText(sec.icon, cw/2, ch/2);
+  cx2.shadowBlur=0;
+  cx2.fillStyle='#ffffff'; cx2.font='600 40px Arial'; cx2.textAlign='center';
+  cx2.fillText(sec.label, cw/2, ch-42);
+  const tex = new THREE.CanvasTexture(c);
+  const planeMat = new THREE.MeshBasicMaterial({map:tex, transparent:true, side:THREE.DoubleSide});
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.72), planeMat);
+  group.add(plane);
+
+  const frameGlow = new THREE.PointLight(sec.color, 1.4, 6);
+  frameGlow.position.z=0.3;
+  group.add(frameGlow);
+
+  group.userData = {id:sec.id, baseY:1.6, phase:Math.random()*Math.PI*2};
+  scene.add(group);
+  panelMeshes.push(group);
+});
+
+/* ---------- interaction: drag orbit + click raycast ---------- */
+let isDragging=false, lastX=0, lastY=0, autoRotate=true;
+canvas.addEventListener('pointerdown', e=>{ isDragging=true; lastX=e.clientX; lastY=e.clientY; autoRotate=false; });
+window.addEventListener('pointerup', ()=>{ isDragging=false; });
+window.addEventListener('pointermove', e=>{
+  if(!isDragging) return;
+  const dx=e.clientX-lastX, dy=e.clientY-lastY;
+  camSpherical.theta -= dx*0.004;
+  camSpherical.phi = Math.min(Math.max(camSpherical.phi - dy*0.003, 0.6), 1.5);
+  lastX=e.clientX; lastY=e.clientY;
+});
+canvas.addEventListener('wheel', e=>{
+  camSpherical.radius = Math.min(Math.max(camSpherical.radius + e.deltaY*0.01, 8), 40);
+}, {passive:true});
+
+const raycaster = new THREE.Raycaster();
+const mouseVec = new THREE.Vector2();
+let clickStart={x:0,y:0};
+canvas.addEventListener('pointerdown', e=>{ clickStart={x:e.clientX,y:e.clientY}; });
+canvas.addEventListener('pointerup', e=>{
+  const moved = Math.hypot(e.clientX-clickStart.x, e.clientY-clickStart.y);
+  if(moved>6 || currentSection) return;
+  mouseVec.x = (e.clientX/window.innerWidth)*2-1;
+  mouseVec.y = -(e.clientY/window.innerHeight)*2+1;
+  raycaster.setFromCamera(mouseVec, camera);
+  const targets = panelMeshes.map(g=>g.children[0]);
+  const hits = raycaster.intersectObjects(targets);
+  if(hits.length){
+    const grp = hits[0].object.parent;
+    enterSection(grp.userData.id);
+    return;
+  }
+  const avatarHits = raycaster.intersectObject(avatarGroup, true);
+  if(avatarHits.length){
+    triggerWave();
+  }
+});
+
+function flyCameraTo(id){
+  if(id===null){
+    camAnim = {from:{...camSpherical}, to:{radius:26, theta:camSpherical.theta, phi:1.35}, t:0, dur:0.9};
+    return;
+  }
+  const idx = SECTIONS.findIndex(s=>s.id===id);
+  const angle = (idx/SECTIONS.length)*Math.PI*2;
+  camAnim = {from:{...camSpherical}, to:{radius:5.5, theta: -angle + Math.PI, phi:1.25}, t:0, dur:0.9};
+}
+let camAnim=null;
+
+/* ---------- resize ---------- */
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ---------- render loop ---------- */
+const clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  const t = clock.elapsedTime;
+
+  if(autoRotate && !isDragging && !currentSection){
+    camSpherical.theta += dt*0.06;
+  }
+  if(camAnim){
+    camAnim.t += dt/camAnim.dur;
+    const k = Math.min(camAnim.t,1);
+    const ease = 1-Math.pow(1-k,3);
+    camSpherical.radius = camAnim.from.radius + (camAnim.to.radius-camAnim.from.radius)*ease;
+    let dTheta = camAnim.to.theta - camAnim.from.theta;
+    while(dTheta>Math.PI) dTheta-=Math.PI*2;
+    while(dTheta<-Math.PI) dTheta+=Math.PI*2;
+    camSpherical.theta = camAnim.from.theta + dTheta*ease;
+    camSpherical.phi = camAnim.from.phi + (camAnim.to.phi-camAnim.from.phi)*ease;
+    if(k>=1) camAnim=null;
+  }
+  updateCameraFromSpherical();
+
+  avatarGroup.rotation.y = Math.sin(t*0.15)*0.15;
+  coreSphere.rotation.y += dt*0.6;
+  coreSphere.scale.setScalar(1+Math.sin(t*2.2)*0.06);
+  ringGroup.children.forEach(r=>{
+    if(r.userData.axis==='y') r.rotation.y += dt*r.userData.speed;
+    else r.rotation.x += dt*r.userData.speed;
+  });
+  if(avatarMixer) avatarMixer.update(dt);
+  animateRig(t, dt);
+
+  const posAttr = swarm.geometry.attributes.position;
+  for(let i=0;i<swarmData.length;i++){
+    const d = swarmData[i];
+    d.theta += dt*d.speed*0.3;
+    posAttr.array[i*3] = d.rad*Math.cos(d.theta);
+    posAttr.array[i*3+2] = d.rad*Math.sin(d.theta);
+    posAttr.array[i*3+1] = d.y+0.9 + Math.sin(t*0.6+i)*0.05;
+  }
+  posAttr.needsUpdate=true;
+
+  stars.rotation.y += dt*0.004;
+
+  panelMeshes.forEach(g=>{
+    g.position.y = g.userData.baseY + Math.sin(t*0.6+g.userData.phase)*0.15;
+  });
+
+  renderer.render(scene, camera);
+}
+animate();
+
+/* =========================================================
+   LOADER SIMULATION
+   ========================================================= */
+let pct=0;
+const fill=document.getElementById('loader-fill');
+const pctLabel=document.getElementById('loader-pct');
+const loaderInterval=setInterval(()=>{
+  pct += Math.random()*18;
+  if(pct>=100){
+    pct=100;
+    clearInterval(loaderInterval);
+    fill.style.width='100%'; pctLabel.textContent='100%';
+    setTimeout(()=>{
+      document.getElementById('loader').classList.add('hidden');
+      setTimeout(()=>{ document.getElementById('speech-bubble').classList.add('show'); }, 500);
+    }, 350);
+    return;
+  }
+  fill.style.width=pct+'%'; pctLabel.textContent=Math.floor(pct)+'%';
+}, 220);
+
+/* =========================================================
+   AMBIENT AUDIO (optional, WebAudio generated hum — no external file)
+   ========================================================= */
+let audioCtx=null, audioOn=false, ambientNodes=null;
+document.getElementById('audio-toggle').addEventListener('click', function(){
+  if(!audioOn){
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const o1 = audioCtx.createOscillator(); o1.type='sine'; o1.frequency.value=55;
+    const o2 = audioCtx.createOscillator(); o2.type='sine'; o2.frequency.value=82.5;
+    const g = audioCtx.createGain(); g.gain.value=0.035;
+    o1.connect(g); o2.connect(g); g.connect(audioCtx.destination);
+    o1.start(); o2.start();
+    ambientNodes={o1,o2,g};
+    audioOn=true; this.textContent='🔊';
+  } else {
+    if(ambientNodes){ ambientNodes.o1.stop(); ambientNodes.o2.stop(); }
+    audioOn=false; this.textContent='🔇';
+  }
+});
+</script>
+</body>
+</html>
